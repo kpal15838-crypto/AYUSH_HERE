@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Call Room - AYUSH HERE</title>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+
+<body style="font-family: Arial; text-align: center; margin: 30px;">
+
+    <h1>AYUSH HERE 📞📹</h1>
+    <h2>Video / Audio Call Room</h2>
+
+    <p>
+        Appointment with:
+        <b>{{ appointment.name }}</b>
+    </p>
+
+    <p>
+        Call Status: <b id="status">Waiting for another person...</b>
+    </p>
+
+    <hr>
+
+    <div>
+        <h3>Your Video</h3>
+
+        <video
+            id="localVideo"
+            autoplay
+            playsinline
+            muted
+            width="400"
+            style="border: 2px solid black;">
+        </video>
+    </div>
+
+    <br>
+
+    <div>
+        <h3>Other Person</h3>
+
+        <video
+            id="remoteVideo"
+            autoplay
+            playsinline
+            width="400"
+            style="border: 2px solid black;">
+        </video>
+    </div>
+
+    <br><br>
+
+    <button onclick="startCall()"
+        style="padding: 12px 25px; font-size: 16px;">
+        📹 Start Video Call
+    </button>
+
+    <button onclick="toggleAudio()"
+        style="padding: 12px 25px; font-size: 16px;">
+        🎤 Mute / Unmute
+    </button>
+
+    <br><br>
+
+    <a href="/">← Back to Home</a>
+
+
+    <script>
+
+        const socket = io();
+
+        const room = "{{ room }}";
+
+        let localStream;
+        let peerConnection;
+
+        const configuration = {
+            iceServers: [
+                {
+                    urls: "stun:stun.l.google.com:19302"
+                }
+            ]
+        };
+
+
+        async function startCall() {
+
+            try {
+
+                localStream =
+                    await navigator.mediaDevices.getUserMedia({
+                        video: true,
+                        audio: true
+                    });
+
+                document.getElementById("localVideo").srcObject =
+                    localStream;
+
+                document.getElementById("status").innerHTML =
+                    "Camera started. Joining call...";
+
+                socket.emit("join", {
+                    room: room
+                });
+
+            }
+
+            catch (error) {
+
+                console.error(error);
+
+                document.getElementById("status").innerHTML =
+                    "Camera/Microphone permission denied ❌";
+            }
+        }
+
+
+        socket.on("user_joined", async function() {
+
+            document.getElementById("status").innerHTML =
+                "Person joined. Connecting...";
+
+            if (!peerConnection) {
+
+                await createPeerConnection();
+
+                const offer =
+                    await peerConnection.createOffer();
+
+                await peerConnection.setLocalDescription(
+                    offer
+                );
+
+                socket.emit("signal", {
+                    room: room,
+                    type: "offer",
+                    data: offer
+                });
+            }
+        });
+
+
+        async function createPeerConnection() {
+
+            peerConnection =
+                new RTCPeerConnection(configuration);
+
+            localStream.getTracks().forEach(track => {
+
+                peerConnection.addTrack(
+                    track,
+                    localStream
+                );
+
+            });
+
+
+            peerConnection.ontrack = function(event) {
+
+                document.getElementById("remoteVideo").srcObject =
+                    event.streams[0];
+
+            };
+
+
+            peerConnection.onicecandidate = function(event) {
+
+                if (event.candidate) {
+
+                    socket.emit("signal", {
+                        room: room,
+                        type: "candidate",
+                        data: event.candidate
+                    });
+
+                }
+
+            };
+        }
+
+
+        socket.on("signal", async function(message) {
+
+            if (message.type === "offer") {
+
+                if (!peerConnection) {
+
+                    await createPeerConnection();
+
+                }
+
+                await peerConnection.setRemoteDescription(
+                    new RTCSessionDescription(
+                        message.data
+                    )
+                );
+
+                const answer =
+                    await peerConnection.createAnswer();
+
+                await peerConnection.setLocalDescription(
+                    answer
+                );
+
+                socket.emit("signal", {
+                    room: room,
+                    type: "answer",
+                    data: answer
+                });
+
+            }
+
+
+            else if (message.type === "answer") {
+
+                await peerConnection.setRemoteDescription(
+                    new RTCSessionDescription(
+                        message.data
+                    )
+                );
+
+                document.getElementById("status").innerHTML =
+                    "Call Connected ✅";
+
+            }
+
+
+            else if (message.type === "candidate") {
+
+                try {
+
+                    await peerConnection.addIceCandidate(
+                        new RTCIceCandidate(
+                            message.data
+                        )
+                    );
+
+                }
+
+                catch (error) {
+
+                    console.error(error);
+
+                }
+
+            }
+
+        });
+
+
+        function toggleAudio() {
+
+            if (localStream) {
+
+                localStream.getAudioTracks().forEach(track => {
+
+                    track.enabled = !track.enabled;
+
+                });
+
+            }
+
+        }
+
+    </script>
+
+</body>
+</html>

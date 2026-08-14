@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Panel - AYUSH HERE</title>
+</head>
+
+<body style="font-family: Arial; text-align: center; margin: 30px;">
+
+    <h1>AYUSH HERE - Admin Panel 🔐</h1>
+
+    <h2>All Appointment Requests</h2>
+
+    <hr>
+
+    {% for appointment in appointments %}
+
+        <div style="
+            border: 1px solid gray;
+            padding: 20px;
+            margin: 20px auto;
+            width: 60%;
+            text-align: left;
+            border-radius: 10px;
+        ">
+
+            <h3>Appointment Details</h3>
+
+            <p><b>Name:</b> {{ appointment.name }}</p>
+
+            <p><b>Mobile:</b> {{ appointment.mobile }}</p>
+
+            <p><b>Date:</b> {{ appointment.date }}</p>
+
+            <p><b>Time:</b> {{ appointment.time }}</p>
+
+            <p><b>Purpose:</b> {{ appointment.purpose }}</p>
+
+            <p><b>Status:</b> {{ appointment.status }}</p>
+
+
+            {% if appointment.status == "Pending" %}
+
+                <a href="/accept/{{ loop.index0 }}">
+                    <button style="
+                        padding: 10px 20px;
+                        cursor: pointer;
+                    ">
+                        Accept ✅
+                    </button>
+                </a>
+
+                <a href="/reject/{{ loop.index0 }}">
+                    <button style="
+                        padding: 10px 20px;
+                        cursor: pointer;
+                        margin-left: 10px;
+                    ">
+                        Reject ❌
+                    </button>
+                </a>
+
+
+            {% elif appointment.status == "Accepted" %}
+
+                <h3>Appointment Accepted ✅</h3>
+
+                <a href="/call/{{ loop.index0 }}">
+                    <button style="
+                        padding: 12px 25px;
+                        font-size: 16px;
+                        cursor: pointer;
+                    ">
+                        📞📹 Join Call
+                    </button>
+                </a>
+
+
+            {% elif appointment.status == "Rejected" %}
+
+                <h3>Appointment Rejected ❌</h3>
+
+            {% endif %}
+
+        </div>
+
+        <hr>
+
+    {% else %}
+
+        <h3>No appointment requests yet.</h3>
+
+    {% endfor %}
+
+    <br><br>
+
+    <a href="/">
+        ← Back to Home
+    </a>
+
+</body>
+</html>
